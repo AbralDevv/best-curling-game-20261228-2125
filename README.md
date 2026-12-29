@@ -1,5 +1,8 @@
 # HAMMER & HOUSE — granite & brass curling
 
+[![make.fun · best-curling-game-20261228-2125](https://make.fun/badge/best-curling-game-20261228-2125.svg)](https://make.fun/bounty/best-curling-game-20261228-2125?utm_source=github&utm_medium=readme&utm_campaign=best-curling-game-20261228-2125)
+[![rank](https://make.fun/badge/best-curling-game-20261228-2125/AbralDevv/best-curling-game-20261228-2125/rank.svg)](https://make.fun/bounty/best-curling-game-20261228-2125/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=best-curling-game-20261228-2125)
+[![reward](https://make.fun/badge/best-curling-game-20261228-2125/AbralDevv/best-curling-game-20261228-2125/reward.svg)](https://make.fun/bounty/best-curling-game-20261228-2125?utm_source=github&utm_medium=readme&utm_campaign=best-curling-game-20261228-2125)
 [![make.fun bounty](https://img.shields.io/badge/make.fun-best--curling--game--20261228--2125-c9973f)](https://make.fun/bounty/best-curling-game-20261228-2125)
 [![GitHub](https://img.shields.io/badge/GitHub-AbralDevv%2Fbest--curling--game--20261228--2125-181717?logo=github)](https://github.com/AbralDevv/best-curling-game-20261228-2125)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
