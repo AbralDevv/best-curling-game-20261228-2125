@@ -42,5 +42,7 @@ export function bindMouseAndKeyboard(canvas, handlers) {
     else if (key === 'enter') handlers.onReleaseKey();
     else if (key === ' ') handlers.onSweepKey();
     else if (key === 'r') handlers.onRestartKey();
+    else if (key === 'n') handlers.onNewRivalKey();
+    else if (['1', '2', '3', '4', '5'].includes(key)) handlers.onNumberKey(Number(key));
   });
 }

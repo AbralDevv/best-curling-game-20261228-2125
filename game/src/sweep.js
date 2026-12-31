@@ -50,10 +50,10 @@ export function drawBrushTrail(ctx, state) {
     ctx.translate(mark.x, mark.y);
     ctx.rotate(mark.angle);
     ctx.globalAlpha = mark.alpha;
-    ctx.strokeStyle = '#eaf7ff';
+    ctx.strokeStyle = 'rgba(23,90,130,0.85)';
     ctx.lineWidth = 5;
     ctx.beginPath(); ctx.moveTo(-10, 0); ctx.lineTo(10, 0); ctx.stroke();
-    ctx.strokeStyle = 'rgba(120,200,235,0.85)';
+    ctx.strokeStyle = 'rgba(255,255,255,0.95)';
     ctx.lineWidth = 2;
     for (let tick = -8; tick <= 8; tick += 4) {
       ctx.beginPath(); ctx.moveTo(tick, -5); ctx.lineTo(tick + 2, 5); ctx.stroke();

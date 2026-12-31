@@ -1,11 +1,13 @@
-// HAMMER & HOUSE entry (Node 22, standard library only): the game is this directory's
+// COLD LEDGER entry (Node 22, standard library only): the game is this directory's
 // game/ folder, plain static files a desktop browser loads offline (game/index.html and its ES
 // modules, no library and no network request), and the program hands it in. It copies game/ and
 // screenshots/ from beside this file to /output and writes /output/dossier.json, the summary the
-// judge reads, with the vendored make.fun library. The game: a complete curling match on a
-// granite & brass night rink — 4 ends, 4 stones per team per end, aim/weight/curl, sweeping
-// that straightens and extends the slide, take-outs, guards, draws, a planning AI skip,
-// hammer to the loser of each end, and a brass scoreboard with end, hammer and score.
+// judge reads, with the vendored make.fun library. The game: a complete curling match — eight
+// ends, eight stones per team per end, three named rival skips with distinct styles (draw artist,
+// guard tactician, take-out bully), shot calls (DRAW / GUARD / FREEZE / TAKE-OUT / HIT & ROLL)
+// picked before release, ice conditions (keen / heavy / swingy) that change friction and curl
+// every end, sweeping that straightens and extends the slide, hammer to the loser of each end,
+// blank-end rule, extra end if tied, and a scoreboard with end, score, rival and ice.
 //
 // Serve it locally with `node serve.ts`, then open http://localhost:8080.
 // Outside the grader's container, MAKEFUN_OUTPUT_DIR stands in for /output:

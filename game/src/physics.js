@@ -11,7 +11,8 @@ export function placeRestingStone(state, team, x, y) {
   state.stones.push(stone);
   return stone;
 }
-export function launchStone(stone, aimAngle, speed, curlDirection) {
+export function launchStone(stone, aimAngle, speed, curlDirection, shotCall = 'draw') {
+  stone.shotCall = shotCall;
   stone.vx = Math.cos(aimAngle) * speed;
   stone.vy = Math.sin(aimAngle) * speed;
   stone.spin = curlDirection; // -1 curls up-screen, +1 curls down-screen
@@ -32,8 +33,9 @@ export function stepStonePhysics(state, dt, onImpact) {
     if (speed <= 0) { stone.moving = false; continue; }
     const ux = stone.vx / speed, uy = stone.vy / speed;
     const swept = state.sweepingStoneId === stone.id ? state.sweepPower : 0;
-    const friction = ICE_FRICTION * (1 - 0.22 * swept);
-    const curlStrength = 17 * stone.spin * (1 - clamp(speed / 680, 0, 1)) * (1 - 0.78 * swept);
+    const ice = state.ice || { frictionMult: 1, curlMult: 1 };
+    const friction = ICE_FRICTION * ice.frictionMult * (1 - 0.22 * swept);
+    const curlStrength = 17 * ice.curlMult * stone.spin * (1 - clamp(speed / 680, 0, 1)) * (1 - 0.78 * swept);
     // Lateral axis is perpendicular to travel; spin sign picks the side.
     stone.vx += (-uy * curlStrength - ux * friction) * dt;
     stone.vy += (ux * curlStrength - uy * friction) * dt;
@@ -69,10 +71,18 @@ export function resolveStoneCollisions(state, onImpact) {
       b.x += nx * overlap; b.y += ny * overlap;
       const relativeAlongNormal = (a.vx - b.vx) * nx + (a.vy - b.vy) * ny;
       if (relativeAlongNormal <= 0) continue;
-      const restitution = 0.93;
-      const impulse = ((1 + restitution) / 2) * relativeAlongNormal;
+      // The faster stone is the shooter. A FREEZE shooter arriving at draw
+      // weight dies against the target instead of moving it; a HIT-AND-ROLL
+      // shooter keeps its sideways line and extra spin to roll to cover.
+      const shooter = stoneSpeed(a) >= stoneSpeed(b) ? a : b;
+      const isFreeze = shooter.shotCall === 'freeze' && relativeAlongNormal < 210;
+      const restitution = isFreeze ? 0.05 : 0.93;
+      let impulse = ((1 + restitution) / 2) * relativeAlongNormal;
+      if (isFreeze) impulse *= 0.22;
       a.vx -= impulse * nx; a.vy -= impulse * ny;
       b.vx += impulse * nx; b.vy += impulse * ny;
+      if (isFreeze) { shooter.vx *= 0.12; shooter.vy *= 0.12; shooter.frozeOnto = true; }
+      if (shooter.shotCall === 'hit-and-roll') { shooter.spin *= 1.7; shooter.rolledAfterHit = true; }
       a.moving = stoneSpeed(a) > 6; b.moving = stoneSpeed(b) > 6;
       b.spin = a.spin * 0.35;
       a.touchedAnotherStone = true; b.touchedAnotherStone = true;
@@ -103,7 +113,7 @@ export function stonesInHouse(state) {
 // Dotted preview path: the same integrator, run ahead on a ghost stone, so the
 // weight and curl the player sets are exactly the shot that gets played.
 export function predictShotPath(state, start, aimAngle, speed, curlDirection) {
-  const ghostState = { stones: [], sweepingStoneId: -1, sweepPower: 0 };
+  const ghostState = { stones: [], sweepingStoneId: -1, sweepPower: 0, ice: state.ice };
   const ghost = createStone('red', start.x, start.y);
   launchStone(ghost, aimAngle, speed, curlDirection);
   ghostState.stones.push(ghost);

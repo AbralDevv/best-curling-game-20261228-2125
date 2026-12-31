@@ -1,51 +1,70 @@
-// The opposing skip (GOLD): reads the house every shot and picks a plan —
-// take out the shot stone, guard its own counter, or draw to the button.
-import { HACK, HOUSE, STONE_RADIUS, clamp, distanceBetween, otherTeam, speedToStopAfter } from './config.js';
+// The rival skip (GOLD): reads the house every shot and calls a real shot —
+// draw, guard, freeze, take-out or hit-and-roll — through the same shot-call
+// planner the player uses. Which call it makes is its style (rivals.js):
+// Maren draws/freezes, Bruno hits, Ines builds a guard wall first.
+import { HOUSE, clamp, distanceBetween } from './config.js';
 import { stonesInHouse } from './physics.js';
+import { planShotCall } from './shot-calls.js';
 
 export function chooseAiShotPlan(state, random) {
+  const rival = state.rival;
   const inHouse = stonesInHouse(state);
   const shotStone = inHouse[0] || null;
+  const redBest = inHouse.find((s) => s.team === 'red') || null;
   const aiStonesLeft = state.stonesLeft.gold;
   const isLastAiStone = aiStonesLeft === 1;
-  const guards = state.stones.filter((s) => !s.out && s.x > 620 && s.x < HOUSE.x - HOUSE.outer - 10 && Math.abs(s.y - HOUSE.y) < 70);
+  const early = aiStonesLeft >= 6;
+  const guards = state.stones.filter((s) => !s.out && s.x > 620 && s.x < HOUSE.x - HOUSE.outer - 10 && Math.abs(s.y - HOUSE.y) < 80);
+  const call = (kind, label) => ({ kind, label });
 
-  if (shotStone && shotStone.team === 'red' && distanceBetween(shotStone, HOUSE) < 95) {
-    return { kind: 'take-out', target: shotStone, label: 'TAKE-OUT on your shot stone' };
+  if (redBest && distanceBetween(redBest, HOUSE) < rival.hitThreshold) {
+    // Bruno clears anything; the others only hit when it really counts, and
+    // Maren would rather freeze onto it than risk the miss.
+    if (rival.style === 'draw-artist' && !isLastAiStone && random() < rival.freezeAppetite) {
+      return call('freeze', 'FREEZE onto your shot stone');
+    }
+    if (rival.style === 'take-out-bully' && random() < 0.4) {
+      return call('hit-and-roll', 'HIT & ROLL off your stone');
+    }
+    return call('take-out', 'TAKE-OUT on your shot stone');
   }
-  if (shotStone && shotStone.team === 'gold' && !isLastAiStone && guards.length === 0 && random() < 0.75) {
-    return { kind: 'guard', target: { x: HOUSE.x - HOUSE.outer - 62, y: shotStone.y }, label: 'GUARD in front of the house' };
+  if (shotStone && shotStone.team === 'gold' && !isLastAiStone
+      && guards.length === 0 && random() < rival.guardAppetite) {
+    return call('guard', 'GUARD in front of the house');
   }
-  if (shotStone && shotStone.team === 'red' && isLastAiStone) {
-    return { kind: 'take-out', target: shotStone, label: 'LAST STONE — take-out attempt' };
+  if (early && rival.style === 'guard-tactician' && guards.length < 2) {
+    return call('guard', 'GUARD — building the wall');
   }
-  const openSide = inHouse.length && inHouse[0].y < HOUSE.y ? 34 : -34;
-  return { kind: 'draw', target: { x: HOUSE.x - 6, y: HOUSE.y + openSide * random() }, label: 'DRAW to the button' };
+  if (redBest && rival.style === 'draw-artist' && random() < rival.freezeAppetite) {
+    return call('freeze', 'FREEZE onto your counter');
+  }
+  if (redBest && isLastAiStone) {
+    return rival.style === 'draw-artist'
+      ? call('freeze', 'LAST STONE — freeze for the point')
+      : call('take-out', 'LAST STONE — take-out attempt');
+  }
+  return call('draw', rival.style === 'draw-artist' ? 'DRAW to the lid' : 'DRAW to the house');
 }
 
-// Turn a plan into aim + weight + curl, with human-sized execution error.
-// Curl is aimed off-line so the late break brings the stone back to target.
-export function aimAiShotAtPlan(plan, random) {
-  const errorAngle = (random() - 0.5) * 0.016;
-  const errorSpeed = 1 + (random() - 0.5) * 0.055;
-  const curlDirection = random() < 0.5 ? -1 : 1;
-  let aimPoint = { x: plan.target.x, y: plan.target.y };
-  let speed;
-  if (plan.kind === 'take-out') {
-    speed = clamp(speedToStopAfter(distanceBetween(HACK, aimPoint)) * 1.34, 470, 610);
-    aimPoint = { x: aimPoint.x, y: aimPoint.y - curlDirection * 16 };
-  } else if (plan.kind === 'guard') {
-    speed = speedToStopAfter(distanceBetween(HACK, aimPoint));
-    aimPoint = { x: aimPoint.x, y: aimPoint.y - curlDirection * 30 };
-  } else {
-    speed = speedToStopAfter(distanceBetween(HACK, aimPoint)) * 1.01;
-    aimPoint = { x: aimPoint.x, y: aimPoint.y - curlDirection * 44 };
-  }
-  const aimAngle = Math.atan2(aimPoint.y - HACK.y, aimPoint.x - HACK.x) + errorAngle;
-  return { aimAngle, speed: speed * errorSpeed, curlDirection, kind: plan.kind, label: plan.label };
+// Turn the call into aim + weight + curl via the shared planner, with
+// human-sized execution error scaled by how good this rival is at that shot.
+export function aimAiShotAtPlan(state, plan, random) {
+  const rival = state.rival;
+  state.curlDirection = random() < 0.5 ? -1 : 1;
+  const planned = planShotCall(state, plan.kind, 'gold');
+  const skill = plan.kind === 'take-out' || plan.kind === 'hit-and-roll'
+    ? rival.hitError
+    : plan.kind === 'guard' ? rival.guardError : rival.drawError;
+  const errorAngle = (random() - 0.5) * 0.015 * skill;
+  const errorSpeed = 1 + (random() - 0.5) * 0.05 * skill;
+  return {
+    aimAngle: planned.aimAngle + errorAngle,
+    speed: clamp(planned.speed * errorSpeed, 250, 625),
+    curlDirection: state.curlDirection,
+    kind: plan.kind, label: plan.label,
+  };
 }
 
-export function describeAiPlanForBanner(plan) {
-  return `GOLD SKIP CALLS: ${plan.label}`;
+export function describeAiPlanForBanner(state, plan) {
+  return `${state.rival.name} CALLS: ${plan.label}`;
 }
-export { otherTeam, STONE_RADIUS };
